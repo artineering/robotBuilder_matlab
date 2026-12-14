@@ -1,33 +1,15 @@
 classdef Fixed < urdf.Joint
-    %FIXED Summary of this class goes here
-    %   Detailed explanation goes here
-    
-    properties
-        Property1
-    end
-    
-    methods
-        function obj = Fixed(name, parentLink,childLink)
-            obj@urdf.Joint(name, 'fixed', parentLink, childLink);
-        end
-    end
+    %FIXED Rigid connection: the child link does not move relative to the parent.
+    %   j = urdf.joints.Fixed(name, parent, child, ...)
+    %   Takes the urdf.Joint options ('Origin', 'Axis', ...).
 
-    methods(Static)
-        function obj = buildFromURDF(node)
-            name = char(node.getAttribute('name'));
-            parentName = '';
-            childName = '';
-            for i = 0:(node.getLength()-1)
-                child = node.item(i);
-                switch char(child.getNodeName())
-                    case 'parent'
-                        parentName = char(child.getAttribute('link'));
-                    case 'child'
-                        childName = char(child.getAttribute('link'));
-                end
+    methods
+        function obj = Fixed(name, parentLink, childLink, varargin)
+            if nargin < 3
+                error('urdf:joints:Fixed:notEnoughInputs', 'Fixed joints need a name, a parent link and a child link.');
             end
-            obj = urdf.joints.Fixed(name, parentName, childName);
+            args = urdf.Joint.axisFirst(varargin);
+            obj@urdf.Joint(name, 'fixed', parentLink, childLink, args{:});
         end
     end
 end
-

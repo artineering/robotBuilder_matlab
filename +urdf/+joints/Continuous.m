@@ -1,33 +1,16 @@
 classdef Continuous < urdf.Joint
-    %CONTINUOUS Summary of this class goes here
-    %   Detailed explanation goes here
-    
-    properties
-        Property1
-    end
-    
-    methods
-        function obj = Continuous(name, parentLink,childLink)
-            obj@urdf.Joint(name, 'continuous', parentLink, childLink);
-        end
-    end
+    %CONTINUOUS Joint that rotates about its axis without position limits (a wheel).
+    %   An effort and velocity limit can still be given with 'Limit'.
+    %   j = urdf.joints.Continuous(name, parent, child, ...)
+    %   Takes the urdf.Joint options ('Origin', 'Axis', ...).
 
-    methods(Static)
-        function obj = buildFromURDF(node)
-            name = char(node.getAttribute('name'));
-            parentName = '';
-            childName = '';
-            for i = 0:(node.getLength()-1)
-                child = node.item(i);
-                switch char(child.getNodeName())
-                    case 'parent'
-                        parentName = char(child.getAttribute('link'));
-                    case 'child'
-                        childName = char(child.getAttribute('link'));
-                end
+    methods
+        function obj = Continuous(name, parentLink, childLink, varargin)
+            if nargin < 3
+                error('urdf:joints:Continuous:notEnoughInputs', 'Continuous joints need a name, a parent link and a child link.');
             end
-            obj = urdf.joints.Continuous(name, parentName, childName);
+            args = urdf.Joint.axisFirst(varargin);
+            obj@urdf.Joint(name, 'continuous', parentLink, childLink, args{:});
         end
     end
 end
-

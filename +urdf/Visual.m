@@ -1,50 +1,44 @@
-classdef Visual < urdf.URDFTag
-    %VISUAL class represents the visual component of the link node
-    properties
-        geometry
-        origin
-    end
-    
+classdef Visual < urdf.LinkElement
+    %VISUAL What a link looks like: a shape, where it sits in the link
+    %   frame, and a material.
+    %
+    %   v = urdf.Visual(shape, 'Origin', origin, 'Material', material, 'Name', name)
+    %
+    %   'Origin'   urdf.Origin or [x y z] (default: the link frame)
+    %   'Material' name of a material defined on the robot, or a urdf.Material
+    %   'Name'     optional name for this visual
+    %
+    %   Usually created with link.addVisual(shape, ...).
+
     methods
-        function obj = Visual()
-            obj@urdf.URDFTag('visual');
-            obj.geometry = urdf.Geometry();
-            obj.origin = urdf.Origin();
+        function obj = Visual(shape, varargin)
+            if nargin < 1
+                shape = [];
+            end
+            opts = urdf.util.parseOptions(struct('Origin', [], 'Material', [], 'Name', ''), varargin, 'urdf.Visual');
+            obj@urdf.LinkElement('visual', shape, opts.Origin, opts.Name);
+            if ~isempty(opts.Material)
+                obj.setMaterial(opts.Material);
+            end
         end
 
-        function addVisualComponent(obj, element)
-            obj.geometry.addVisualComponent(element);
+        function setMaterial(obj, material)
+            %SETMATERIAL Use a robot material by name, or a urdf.Material.
+            if ~isa(material, 'urdf.Material')
+                material = urdf.Material(urdf.util.toText(material));
+            end
+            obj.setSingleChild(material);
         end
 
-        function setOrigin(obj, roll, pitch, yaw, x, y, z)
-            obj.origin.reset(roll, pitch, yaw, x, y, z);
-        end
-
-        function setOriginObj(obj, origin)
-            obj.origin = origin;
-        end
-
-        function outputArg = serialize(obj)
-            obj.clearChildren();
-            obj.addChild(obj.geometry);
-            obj.addChild(obj.origin);
-            outputArg = serialize@urdf.URDFTag(obj);
+        function material = getMaterial(obj)
+            material = obj.findChild('material');
         end
     end
 
-    methods(Static)
+    methods (Static)
         function obj = buildFromURDF(node)
-            obj = urdf.Visual();
-            for i = 0:(node.getLength()-1)
-                child = node.item(i);
-                switch char(child.getNodeName())
-                    case 'geometry'
-                        obj.geometry = urdf.Geometry.buildFromURDF(child);
-                    case 'origin'
-                        obj.setOriginObj(urdf.Origin.buildFromURDF(child));
-                end
-            end
+            obj = urdf.Visual([], 'Name', char(node.getAttribute('name')));
+            urdf.LinkElement.populateFromDOM(obj, node);
         end
     end
 end
-
