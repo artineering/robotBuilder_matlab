@@ -1,4 +1,4 @@
 function flag = isNullTag(tag)
-    flag = strcmp(tag.type, 'NULL');
+%ISNULLTAG True when TAG is empty or a placeholder URDFTag with no type.
+    flag = isempty(tag) || ~isa(tag, 'urdf.URDFTag') || strcmp(tag.type, 'NULL');
 end
-

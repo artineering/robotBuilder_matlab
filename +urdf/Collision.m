@@ -1,49 +1,25 @@
-classdef Collision < urdf.URDFTag
-    %VISUAL class represents the visual component of the link node
-    properties
-        geometry
-        origin
-    end
-    
+classdef Collision < urdf.LinkElement
+    %COLLISION The shape used for contact and collision checking.
+    %   Often a simpler shape than the visual (a box instead of a mesh).
+    %
+    %   c = urdf.Collision(shape, 'Origin', origin, 'Name', name)
+    %
+    %   Usually created with link.addCollision(shape, ...).
+
     methods
-        function obj = Collision()
-            obj@urdf.URDFTag('collision');
-            obj.geometry = urdf.Geometry();
-            obj.origin = urdf.Origin();
-        end
-
-        function addVisualComponent(obj, element)
-            obj.geometry.addVisualComponent(element);
-        end
-
-        function setOrigin(obj, roll, pitch, yaw, x, y, z)
-            obj.origin.reset(roll, pitch, yaw, x, y, z);
-        end
-
-        function setOriginObj(obj, origin)
-            obj.origin = origin;
-        end
-
-        function outputArg = serialize(obj)
-            obj.clearChildren();
-            obj.addChild(obj.geometry);
-            obj.addChild(obj.origin);
-            outputArg = serialize@urdf.URDFTag(obj);
+        function obj = Collision(shape, varargin)
+            if nargin < 1
+                shape = [];
+            end
+            opts = urdf.util.parseOptions(struct('Origin', [], 'Name', ''), varargin, 'urdf.Collision');
+            obj@urdf.LinkElement('collision', shape, opts.Origin, opts.Name);
         end
     end
 
-    methods(Static)
+    methods (Static)
         function obj = buildFromURDF(node)
-            obj = urdf.Collision();
-            for i = 0:(node.getLength()-1)
-                child = node.item(i);
-                switch char(child.getNodeName())
-                    case 'geometry'
-                        obj.geometry = urdf.Geometry.buildFromURDF(child);
-                    case 'origin'
-                        obj.setOriginObj(urdf.Origin.buildFromURDF(child));
-                end
-            end
+            obj = urdf.Collision([], 'Name', char(node.getAttribute('name')));
+            urdf.LinkElement.populateFromDOM(obj, node);
         end
     end
 end

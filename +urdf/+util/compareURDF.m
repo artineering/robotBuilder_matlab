@@ -1,7 +1,9 @@
 function differences = compareURDF(file1, file2)
-    % Compare two URDF files accounting for different tag ordering
-    % Input: file1, file2 - paths to URDF files
-    % Output: differences - struct containing differences found
+    %COMPAREURDF Compare two URDF files, ignoring element and attribute order.
+    %   differences = urdf.util.compareURDF(file1, file2) returns a struct
+    %   with cell arrays missing_in_file1, missing_in_file2,
+    %   attribute_differences and text_differences. All four are empty
+    %   when the files describe the same elements.
     
     % Read XML files
     try
@@ -15,6 +17,7 @@ function differences = compareURDF(file1, file2)
     differences.missing_in_file1 = {};
     differences.missing_in_file2 = {};
     differences.attribute_differences = {};
+    differences.text_differences = {};
     
     % Get root elements
     root1 = xml1.getDocumentElement();
@@ -38,7 +41,7 @@ function differences = compareElements(element1, element2, path, differences)
     % Process children of first element
     for i = 0:children1.getLength()-1
         child = children1.item(i);
-        if child.getNodeType() == child.ELEMENT_NODE
+        if child.getNodeType() == 1  % ELEMENT_NODE
             key = generateElementKey(child);
             if ~isKey(elements1, key)
                 elements1(key) = child;
@@ -56,7 +59,7 @@ function differences = compareElements(element1, element2, path, differences)
     % Process children of second element
     for i = 0:children2.getLength()-1
         child = children2.item(i);
-        if child.getNodeType() == child.ELEMENT_NODE
+        if child.getNodeType() == 1  % ELEMENT_NODE
             key = generateElementKey(child);
             if ~isKey(elements2, key)
                 elements2(key) = child;
@@ -112,7 +115,7 @@ function differences = compareElements(element1, element2, path, differences)
                 attr1 = attrs1.item(j);
                 attr2 = attrs2.getNamedItem(attr1.getName());
                 
-                if isempty(attr2) || ~strcmp(attr1.getValue(), attr2.getValue())
+                if isempty(attr2) || ~strcmp(char(attr1.getValue()), char(attr2.getValue()))
                     currentPath = [path '/' char(elem1.getNodeName())];
                     differences.attribute_differences{end+1} = sprintf('%s: Attribute "%s" differs', ...
                         currentPath, char(attr1.getName()));
@@ -120,6 +123,15 @@ function differences = compareElements(element1, element2, path, differences)
             end
         end
         
+        % Compare text content (for elements like <mu1>0.5</mu1>)
+        text1 = urdf.URDFTag.domText(elem1);
+        text2 = urdf.URDFTag.domText(elem2);
+        if ~strcmp(text1, text2)
+            currentPath = [path '/' char(elem1.getNodeName())];
+            differences.text_differences{end+1} = sprintf('%s: Text "%s" differs from "%s"', ...
+                currentPath, text1, text2);
+        end
+
         % Recurse into child elements
         differences = compareElements(elem1, elem2, [path '/' char(elem1.getNodeName())], differences);
     end

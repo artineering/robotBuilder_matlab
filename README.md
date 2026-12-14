@@ -25,6 +25,7 @@
   - [ Prerequisites](#-prerequisites)
   - [ Installation](#-installation)
   - [ Usage](#-usage)
+  - [ Running the tests](#running-the-tests)
 - [ Contributing](#-contributing)
 - [ License](#-license)
 
@@ -32,42 +33,19 @@
 
 ##  Overview
 
-- **Complete URDF Element Support**
-  - Links and Joints (Continuous, Fixed, Floating, Planar, Prismatic, Revolute)
-  - Visual and Geometric Components (Box, Cylinder, Sphere, Mesh)
-  - Origins and Transformations
-  - Materials and Properties
-  - Reusable Component assemblies
+robotBuilder writes detailed URDF robot descriptions from MATLAB code, reads existing URDF files back into objects you can edit, and checks them the way ROS tools do. The files it writes load in ROS 2 (`check_urdf`, `robot_state_publisher`), Gazebo, and MATLAB (`importrobot`, `smimport`).
 
-- **Object-Oriented Design**
-  - Clean class hierarchy with `URDFTag` as base class
-  - Modular component structure
-  - Extensible architecture
-
-- **Comprehensive Joint Types**
-  - Continuous joints for unlimited rotation
-  - Fixed joints for rigid connections
-  - Floating joints for unconstrained motion
-  - Planar joints for 2D movement
-  - Prismatic joints for linear motion
-  - Revolute joints with configurable limits
-
-- **Comprehensive Geometry Support**
-  - Basic shapes (Box, Cylinder, Sphere)
-  - Mesh import capabilities
-  - Visual component management
-  - Origin and transformation handling
-
-- **Reusable Component Assembly Support**
-  - Create reusable component assemblies with links and joints
-  - Define and attach parameters to component assemblies
-  - Create unique component instances with their own set of parameter values
-
-- **XML Processing**
-  - Read existing URDF files
-  - Write URDF files
-  - Compare URDF structures
-  - Validate URDF syntax
+- **Every part of a URDF**
+  - Links with any number of visuals and collisions, and an inertial
+  - Shapes: box, cylinder, sphere, mesh (with scale)
+  - Materials with color or texture, defined once on the robot and used by name
+  - Joints of every type (revolute, continuous, prismatic, fixed, floating, planar) with origin, axis, limit, dynamics, safety controller, calibration and mimic
+  - ros_control transmissions
+  - Gazebo blocks with properties and plugins
+- **Inertia helpers**: compute a solid box, cylinder or sphere's inertia tensor from its mass (`link.setInertialFromShape`)
+- **Validation**: `robot.validate()` reports what URDF parsers reject (missing links, two parents, loops, missing limits, bad geometry, undefined materials) and what loads but simulates badly (moving links with no mass, impossible inertia tensors, an inertial on the root link)
+- **Reading and comparing**: `urdf.Robot.buildFromURDF(file)` reads any URDF, keeping elements it does not model as generic tags; `urdf.util.compareURDF` compares two files ignoring element order
+- **Reusable components**: define a part once with parameters, then place several instances with their own values, attached where you want them
 
 ---
 
@@ -76,153 +54,132 @@
 ```sh
 └── robotBuilder_matlab/
     ├── +urdf
-    │   ├── +joints
-    │   │   ├── Continuous.m
-    │   │   ├── Fixed.m
-    │   │   ├── Floating.m
-    │   │   ├── Planar.m
-    │   │   ├── Prismatic.m
-    │   │   └── Revolute.m
-    │   ├── +shapes
-    │   │   ├── Box.m
-    │   │   ├── Cylinder.m
-    │   │   ├── Mesh.m
-    │   │   └── Sphere.m
-    │   ├── +util
-    │   │   ├── isNullTag.m
-    │   │   ├── findNodeFromRobotRoot.m
-    │   │   ├── compareURDF.m
-    │   │   ├── readXML.m
-    │   │   └── writeToURDFFile.m
-    │   ├── Axis.m
-    │   ├── Builder.m
-    │   ├── Component.m
-    │   ├── Geometry.m
-    │   ├── Collision.m
-    │   ├── Inertial.m
-    │   ├── Joint.m
-    │   ├── Link.m
-    │   ├── Material.m
-    │   ├── Origin.m
-    │   ├── Robot.m
-    │   ├── URDFTag.m
-    │   └── Visual.m
-    ├── LICENSE
-    └── minion.mlx
+    │   ├── +joints        Revolute, Continuous, Prismatic, Fixed, Floating, Planar
+    │   ├── +shapes        Box, Cylinder, Sphere, Mesh
+    │   ├── +util          reading, writing, validation, comparison, helpers
+    │   ├── Robot.m        the robot: links, joints, materials, transmissions, Gazebo blocks
+    │   ├── Link.m         a link with visuals, collisions and an inertial
+    │   ├── Joint.m        base class for the joint types
+    │   ├── Visual.m, Collision.m, Geometry.m, Origin.m, Axis.m
+    │   ├── Inertial.m, Material.m, Transmission.m, Gazebo.m
+    │   ├── Component.m    reusable part with parameters
+    │   └── URDFTag.m      generic XML element every class builds on
+    ├── examples
+    │   ├── buildRoverRobot.m         detailed example robot
+    │   ├── werobot_rover.urdf        its output, checked in
+    │   └── werobot_rover_description/meshes/camera_body.stl
+    ├── tests              matlab.unittest tests
+    ├── buildfile.m        buildtool tasks: check, test
+    └── minion.mlx         older live script example
 ```
-
-## Key Classes
-
-- **Robot**: Main container class for the URDF model
-- **Component**: Reusable component class for component assemblies
-- **Link**: Represents physical elements of the robot
-- **Joint**: Base class for all joint types
-- **Visual**: Adds a visual element to a link
-- **Collision**: Adds a collision element to a link
-- **Geometry**: Handles visual representation
-- **Origin**: Manages spatial transformations
-- **URDFTag**: Base class providing XML functionality
 
 ---
 ##  Getting Started
 
 ###  Prerequisites
 
-Before getting started with robotBuilder_matlab, ensure your runtime environment meets the following requirements:
-
-- **Programming Language:** MATLAB
-- **Tools:** MATLAB (Version R2023b and Above)
-
+- MATLAB R2023b or newer (the library itself also runs on older releases)
+- Robotics System Toolbox, only for `urdf.util.toRigidBodyTree` / `importrobot`
+- Simscape Multibody, only for `smimport`
 
 ###  Installation
 
-1. Clone the repository:
 ```bash
 git clone https://github.com/artineering/robotBuilder_matlab.git
 ```
 
-2. Add the project directory to your MATLAB path:
 ```matlab
 addpath('/path/to/robotBuilder_matlab');
 ```
 
-
-
 ###  Usage
-### Creating a Simple Robot
+
+Units are meters, kilograms and radians. An origin is the position `xyz` and the rotation `rpy` (roll, pitch, yaw) of a frame relative to its parent. Pass `[x y z]` for a position only, or `urdf.Origin.at([x y z], [roll pitch yaw])`.
+
+### Building a detailed robot
 
 ```matlab
-% Initialize a new robot
-robot = urdf.Robot('my_robot');
+robot = urdf.Robot('arm');
+robot.addMaterial('blue', 'Color', [0.1 0.3 0.8 1]);
 
-% Add a base link
-base_link = urdf.Link('base_link');
-robot.addLink(base_link);
+base = robot.addLink('base_link');
+base.addVisual(urdf.shapes.Cylinder(0.1, 0.05), 'Material', 'blue');
 
-% Add a joint
-joint = urdf.joints.Revolute('joint1', 'base_link', 'link1', -pi/2, pi/2, 100, 1);
-robot.addJoint(joint);
+upper = robot.addLink('upper_arm');
+box = urdf.shapes.Box([0.05 0.05 0.3]);
+upper.addVisual(box, 'Origin', [0 0 0.15], 'Material', 'blue');
+upper.addCollision(box, 'Origin', [0 0 0.15]);
+upper.setInertialFromShape(0.5, box, [0 0 0.15]);   % mass in kg, inertia computed
 
-% Write to file
-urdf.util.writeToURDFFile(robot, 'my_robot.urdf');
+robot.addJoint(urdf.joints.Revolute('shoulder', 'base_link', 'upper_arm', ...
+    -pi/2, pi/2, 5, 1, ...                          % lower, upper, effort, velocity
+    'Origin', [0 0 0.025], 'Axis', [0 1 0], ...
+    'Dynamics', struct('damping', 0.1, 'friction', 0), ...
+    'SafetyController', struct('soft_lower_limit', -1.5, 'soft_upper_limit', 1.5, ...
+                               'k_position', 15, 'k_velocity', 10)));
+
+robot.addTransmission(urdf.Transmission('shoulder_trans', 'shoulder', 'shoulder_motor', ...
+    'MechanicalReduction', 50));
+robot.addGazebo('upper_arm').addProperty('material', 'Gazebo/Blue');
+
+robot.validate();               % prints problems, or "Robot 'arm' is valid ..."
+robot.describe();               % prints the kinematic tree
+robot.write('arm.urdf');
 ```
 
-### Loading Existing URDF
+`examples/buildRoverRobot.m` builds a complete differential-drive rover with a pan-tilt camera, a mesh visual, transmissions and a Gazebo diff-drive plugin.
+
+### Reading and editing an existing URDF
 
 ```matlab
-% Read from file
-robot_node = urdf.util.readXML('existing_robot.urdf');
-robot = urdf.Robot.buildFromURDF(robot_node);
+robot = urdf.Robot.buildFromURDF('existing_robot.urdf');
+robot.getJoint('elbow').setLimit('effort', 20, 'velocity', 2);
+[isValid, issues] = robot.validate();   % issues(k).severity, issues(k).message
+robot.write('edited_robot.urdf');
 ```
+
+### Using the robot in MATLAB and Simulink
+
+```matlab
+tree = urdf.util.toRigidBodyTree(robot);     % Robotics System Toolbox
+robot.write('arm.urdf'); smimport('arm.urdf') % Simscape Multibody
+```
+
+For meshes referenced as `package://...`, pass the folder that holds the package: `urdf.util.toRigidBodyTree(robot, 'MeshPath', {folder})`.
 
 ### Reusing components
 
 ```matlab
-% Create main robot instance
-robot = urdf.Robot('test_robot');
+wheel = urdf.Component('wheel');
+tyre = wheel.addLink('tyre');
+shape = urdf.shapes.Cylinder(0.05, 0.03);
+tyre.addVisual(shape);
+tyre.addCollision(shape);
+tyre.setInertialFromShape(0.2, shape);
+wheel.addParameter('radius', 0.05, 'tyre.visual.geometry.cylinder.radius');
 
-% Create arm component
-arm = urdf.Component('arm');
-base = urdf.Link('base');
-upperArm = urdf.Link('upper_arm');
-forearm = urdf.Link('forearm');
-
-% Add geometry with parameterized dimensions
-cylinderBase = urdf.shapes.Cylinder(0,0);
-base.addVisual(cylinderBase);
-
-% Add joints with parameterized properties
-shoulder = urdf.joints.Revolute('shoulder', 'base', 'upper_arm', ...
-    -pi/2, pi/2, 0,0);
-elbow = urdf.joints.Revolute('elbow', 'upper_arm', 'forearm', ...
-    -pi/2, pi/2, 0,0);
-
-% Add components to arm
-arm.addLink(base);
-arm.addLink(upperArm);
-arm.addLink(forearm);
-arm.addJoint(shoulder);
-arm.addJoint(elbow);
-
-% Define the parameters
-arm.addParameter('radius', 2, 'base.visual.geometry.cylinder.radius');
-arm.addParameter('length', 2, 'base.visual.geometry.cylinder.length');
-
-% Add left arm instance to the robot
-left_params = struct;
-left_params.radius = 5;
-left_params.length = 10;
-robot = arm.createInstance(robot, 'left_arm', left_params);
-
-% Add right arm instance to the robot
-right_params = struct;
-right_params.radius = 5;
-right_params.length = 10;
-robot = arm.createInstance(robot, 'right_arm', right_params);
-
-% View the robot urdf structure
-robot.serialize
+robot = urdf.Robot('cart');
+robot.addLink('base');
+wheel.createInstance(robot, 'left', struct(), 'AttachTo', 'base', ...
+    'Origin', urdf.Origin.at([0 0.17 0], [-pi/2 0 0]));
+wheel.createInstance(robot, 'right', struct('radius', 0.07), 'AttachTo', 'base', ...
+    'Origin', urdf.Origin.at([0 -0.17 0], [-pi/2 0 0]));
 ```
+
+Each instance's links, joints and transmissions are renamed with the instance name (`left_tyre`), and `AttachTo` adds a fixed joint (`left_attach_joint`) from that link to the component's root link (or the link set with `setAttachPoint`).
+
+### Running the tests
+
+```matlab
+buildtool            % code checks, then tests
+runtests('tests')    % tests only
+```
+
+GitHub Actions runs `buildtool check test` on every pull request.
+
+### Notes on the code
+
+The library avoids `arguments` blocks, `string` and `dictionary` so it also runs in GNU Octave, which makes it possible to check changes without a MATLAB license. The old calls `Origin(roll, pitch, yaw, x, y, z)`, `setLimits`, `setEffort`, `setVelocity`, `addVisualComponent` and `urdf.util.writeToURDFFile` still work.
 
 ---
 
