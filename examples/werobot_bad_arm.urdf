@@ -1,0 +1,245 @@
+<?xml version="1.0"?>
+<robot name="werobot_bad_arm">
+  <material name="arm_white">
+    <color rgba="0.9 0.9 0.9 1"/>
+  </material>
+  <material name="joint_blue">
+    <color rgba="0.1 0.3 0.8 1"/>
+  </material>
+  <material name="camera_black">
+    <color rgba="0.05 0.05 0.05 1"/>
+  </material>
+  <link name="base_link">
+    <inertial>
+      <mass value="2"/>
+      <inertia ixx="0.00361666666666667" ixy="0" ixz="0" iyy="0.00361666666666667" iyz="0" izz="0.0064"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.08" length="0.05"/>
+      </geometry>
+      <material name="joint_blue"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="0.08" length="0.05"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="shoulder_link">
+    <inertial>
+      <mass value="0.4"/>
+      <inertia ixx="0.00024" ixy="0" ixz="0" iyy="0.00024" iyz="0" izz="0.00024"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.06 0.06 0.06"/>
+      </geometry>
+      <material name="joint_blue"/>
+    </visual>
+  </link>
+  <joint name="shoulder_yaw_joint" type="revolute">
+    <origin xyz="0 0 0.055" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="shoulder_link"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14159265358979" upper="3.14159265358979" effort="10" velocity="1.5"/>
+  </joint>
+  <link name="upper_arm">
+    <inertial>
+      <origin xyz="0 0 125" rpy="0 0 0"/>
+      <mass value="0.6"/>
+      <inertia ixx="0.00321875" ixy="0" ixz="0" iyy="0.00321875" iyz="0" izz="0.0001875"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.125" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.025" length="0.25"/>
+      </geometry>
+      <material name="arm_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.125" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.025" length="0.25"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="shoulder_pitch_joint" type="revolute">
+    <origin xyz="0 0 0.03" rpy="0 0 0"/>
+    <parent link="shoulder_link"/>
+    <child link="upper_arm"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="1.5707963267949" upper="-1.5707963267949" effort="8" velocity="1.5"/>
+  </joint>
+  <link name="forearm">
+    <inertial>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <mass value="0.4"/>
+      <inertia ixx="1386.66666666667" ixy="0" ixz="0" iyy="1386.66666666667" iyz="0" izz="106.666666666667"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.04 0.04 0.2"/>
+      </geometry>
+      <material name="arm_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.04 0.04 0.2"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="elbow_joint" type="revolute">
+    <origin xyz="0 0 0.25" rpy="0 0 0"/>
+    <parent link="upper_arm"/>
+    <child link="forearm"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.5" upper="2.5" effort="5" velocity="2"/>
+  </joint>
+  <link name="wrist_link">
+    <visual>
+      <origin xyz="0 0 0.015" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.02" length="0.03"/>
+      </geometry>
+      <material name="joint_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.015" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.02" length="0.03"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="wrist_joint" type="revolute">
+    <origin xyz="0 0 0.2" rpy="0 0 0"/>
+    <parent link="forearm"/>
+    <child link="wrist_link"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14159265358979" upper="3.14159265358979" effort="1" velocity="3"/>
+  </joint>
+  <link name="camera_link">
+    <inertial>
+      <mass value="0.08"/>
+      <inertia ixx="3e-05" ixy="0" ixz="0" iyy="1.2e-05" iyz="0" izz="3e-05"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="package://werobot_rover_description/meshes/camera_body.stl" scale="1 1 1"/>
+      </geometry>
+      <material name="camera_black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.03 0.06 0.03"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <origin xyz="0.04 0 0.02" rpy="0 0 0"/>
+    <parent link="wrist_link"/>
+    <child link="camera_link"/>
+  </joint>
+  <link name="gripper_link">
+    <inertial>
+      <origin xyz="0 0 0.01" rpy="0 0 0"/>
+      <mass value="0.05"/>
+      <inertia ixx="5.41666666666667e-06" ixy="0" ixz="0" iyy="1.66666666666667e-05" iyz="0" izz="1.875e-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.01" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.06 0.03 0.02"/>
+      </geometry>
+      <material name="joint_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.01" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.06 0.03 0.02"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="gripper_joint" type="fixed">
+    <origin xyz="0 0 0.03" rpy="0 0 0"/>
+    <parent link="wrist_link"/>
+    <child link="gripper_link"/>
+  </joint>
+  <link name="left_finger">
+    <inertial>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <mass value="0.01"/>
+      <inertia ixx="1.41666666666667e-06" ixy="0" ixz="0" iyy="1.41666666666667e-06" iyz="0" izz="1.66666666666667e-07"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.01 0.01 0.04"/>
+      </geometry>
+      <material name="arm_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.01 0.01 0.04"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="left_finger_joint" type="prismatic">
+    <origin xyz="0 0.01 0.02" rpy="0 0 0"/>
+    <parent link="gripper_link"/>
+    <child link="left_finger"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="0" upper="0.02" effort="10" velocity="0.05"/>
+  </joint>
+  <link name="right_finger">
+    <inertial>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <mass value="0.01"/>
+      <inertia ixx="1.41666666666667e-06" ixy="0" ixz="0" iyy="1.41666666666667e-06" iyz="0" izz="1.66666666666667e-07"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.01 0.01 0.04"/>
+      </geometry>
+      <material name="arm_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.01 0.01 0.04"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="right_finger_joint" type="prismatic">
+    <origin xyz="0 0.01 0.02" rpy="0 0 0"/>
+    <parent link="gripper_link"/>
+    <child link="right_finger"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="0" upper="0.02" effort="10" velocity="0.05"/>
+  </joint>
+  <transmission name="shoulder_pitch_transmission">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="shoulder_pitch_joint">
+      <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+    </joint>
+    <actuator name="shoulder_pitch_motor">
+      <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+  <transmission name="elbow_transmission">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="elbow">
+      <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+    </joint>
+    <actuator name="elbow_motor">
+      <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+</robot>

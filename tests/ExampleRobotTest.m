@@ -1,6 +1,7 @@
 classdef ExampleRobotTest < matlab.unittest.TestCase
-    %EXAMPLEROBOTTEST The example rover builds, validates and matches the
-    %   checked-in URDF in examples/werobot_rover.urdf.
+    %EXAMPLEROBOTTEST The example robots build and match their checked-in
+    %   URDF files: the rover is valid, and the bad arm has exactly the
+    %   mistakes it was built with.
 
     properties
         Folder
@@ -62,6 +63,31 @@ classdef ExampleRobotTest < matlab.unittest.TestCase
             config = homeConfiguration(tree);
             T = getTransform(tree, config, 'camera_link', 'base_footprint');
             testCase.verifyEqual(T(1:3, 4)', [0.12 0 0.385], 'AbsTol', 1e-9);
+        end
+    
+        function testBadArmHasItsMistakes(testCase)
+            robot = buildBadArmRobot();
+            [isValid, issues] = robot.validate();
+            testCase.verifyFalse(isValid);
+            errors = {issues(strcmp({issues.severity}, 'error')).message};
+            warnings = {issues(strcmp({issues.severity}, 'warning')).message};
+            testCase.verifyNumElements(errors, 2);
+            testCase.verifyNumElements(warnings, 2);
+            testCase.verifyTrue(any(contains(errors, 'shoulder_pitch_joint') & contains(errors, 'lower limit above')));
+            testCase.verifyTrue(any(contains(errors, 'elbow_transmission') & contains(errors, '''elbow''')));
+            testCase.verifyTrue(any(contains(warnings, 'base_link') & contains(warnings, 'root link')));
+            testCase.verifyTrue(any(contains(warnings, 'wrist_link') & contains(warnings, 'no inertial')));
+            testCase.verifyEqual(robot.getRootLink().getName(), 'base_link');
+        end
+
+        function testBadArmMatchesCheckedInURDF(testCase)
+            % write() does not validate, so the invalid robot can still be
+            % written. If this fails after an intended change, regenerate with
+            %   buildBadArmRobot().write(fullfile('examples', 'werobot_bad_arm.urdf'))
+            generated = fullfile(testCase.Folder, 'werobot_bad_arm.urdf');
+            buildBadArmRobot().write(generated);
+            expected = fileread(fullfile(testCase.ExamplesFolder, 'werobot_bad_arm.urdf'));
+            testCase.verifyEqual(strrep(fileread(generated), char(13), ''), strrep(expected, char(13), ''));
         end
     end
 end
