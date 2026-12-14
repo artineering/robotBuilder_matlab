@@ -67,6 +67,8 @@ robotBuilder writes detailed URDF robot descriptions from MATLAB code, reads exi
     ├── examples
     │   ├── buildRoverRobot.m         detailed example robot
     │   ├── werobot_rover.urdf        its output, checked in
+    │   ├── buildBadArmRobot.m        example arm with deliberate design mistakes
+    │   ├── werobot_bad_arm.urdf      its output, checked in
     │   └── werobot_rover_description/meshes/camera_body.stl
     ├── tests              matlab.unittest tests
     ├── buildfile.m        buildtool tasks: check, test
@@ -128,6 +130,8 @@ robot.write('arm.urdf');
 ```
 
 `examples/buildRoverRobot.m` builds a complete differential-drive rover with a pan-tilt camera, a mesh visual, transmissions and a Gazebo diff-drive plugin.
+
+`examples/buildBadArmRobot.m` builds a small arm with nine deliberate design mistakes, each marked in the code with its fix: reversed joint limits, a transmission naming a joint that does not exist, an inertial on the root link, a moving link without an inertial, a center of mass and an inertia given in millimetres, a millimetre mesh with scale 1, two fingers in the same place and a link without a collision. `validate()` finds four of them; the rest need a 3D check, such as the robot viewer's problems view. Open `examples/werobot_bad_arm.urdf` there to see all nine.
 
 ### Reading and editing an existing URDF
 
