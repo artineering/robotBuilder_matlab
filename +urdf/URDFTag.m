@@ -18,7 +18,6 @@ classdef URDFTag < handle
 
     properties
         type = 'NULL'          % XML tag name
-        parent = []            % parent element, empty for the root
         children = {}          % ordered cell array of child URDFTags
         attributeNames = {}    % ordered attribute names
         attributeValues = {}   % attribute values, stored as text
@@ -132,7 +131,6 @@ classdef URDFTag < handle
                 error('urdf:URDFTag:duplicateChild', ...
                     'There is already a <%s> named ''%s'' in <%s>.', child.type, childName, obj.type);
             end
-            child.parent = obj;
             obj.children{end + 1} = child;
         end
 
@@ -144,7 +142,6 @@ classdef URDFTag < handle
             if nargin < 3
                 atFront = false;
             end
-            child.parent = obj;
             for k = 1:numel(obj.children)
                 if strcmp(obj.children{k}.type, child.type)
                     obj.children{k} = child;
@@ -293,7 +290,6 @@ classdef URDFTag < handle
                 % Appended directly: unknown elements are kept as written,
                 % even if they repeat a name.
                 child = urdf.URDFTag.fromDOM(elements{k});
-                child.parent = obj;
                 obj.children{end + 1} = child;
             end
             obj.text = urdf.URDFTag.domText(node);

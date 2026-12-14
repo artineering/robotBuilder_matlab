@@ -53,7 +53,6 @@ classdef Geometry < urdf.URDFTag
                 end
                 % Keep everything that was in the file; the validator
                 % reports a geometry with more than one shape.
-                shape.parent = obj;
                 obj.children{end + 1} = shape;
             end
         end

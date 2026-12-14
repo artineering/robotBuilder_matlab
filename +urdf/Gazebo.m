@@ -52,7 +52,6 @@ classdef Gazebo < urdf.URDFTag
             elements = urdf.util.elementChildren(node);
             for k = 1:numel(elements)
                 child = urdf.URDFTag.fromDOM(elements{k});
-                child.parent = obj;
                 obj.children{end + 1} = child;
             end
         end
