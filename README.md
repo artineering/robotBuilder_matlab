@@ -19,15 +19,21 @@
 
 ##  Table of Contents
 
-- [ Overview](#-overview)
-- [ Project Structure](#-project-structure)
-- [ Getting Started](#-getting-started)
-  - [ Prerequisites](#-prerequisites)
-  - [ Installation](#-installation)
-  - [ Usage](#-usage)
+- [ Overview](#overview)
+- [ Project Structure](#project-structure)
+- [ Getting Started](#getting-started)
+  - [ Prerequisites](#prerequisites)
+  - [ Installation](#installation)
+  - [ Usage](#usage)
+  - [ Building a detailed robot](#building-a-detailed-robot)
+  - [ Reading and editing an existing URDF](#reading-and-editing-an-existing-urdf)
+  - [ Using the robot in MATLAB and Simulink](#using-the-robot-in-matlab-and-simulink)
+  - [ Reusing components](#reusing-components)
   - [ Running the tests](#running-the-tests)
-- [ Contributing](#-contributing)
-- [ License](#-license)
+  - [ Notes on the code](#notes-on-the-code)
+- [ Contributing](#contributing)
+- [ License](#license)
+- [ Citing](#citing)
 
 ---
 
@@ -72,7 +78,7 @@ robotBuilder writes detailed URDF robot descriptions from MATLAB code, reads exi
     │   └── werobot_rover_description/meshes/camera_body.stl
     ├── tests              matlab.unittest tests
     ├── buildfile.m        buildtool tasks: check, test
-    └── minion.mlx         older live script example
+    └── minion.mlx         early live script example, written for the old API (does not run as is)
 ```
 
 ---
@@ -80,18 +86,34 @@ robotBuilder writes detailed URDF robot descriptions from MATLAB code, reads exi
 
 ###  Prerequisites
 
-- MATLAB R2023b or newer (the library itself also runs on older releases)
+- MATLAB. The tests run on R2024b in CI; `buildtool` needs R2023b or newer. The library avoids newer language features so it should also run on older releases, but those are not tested.
+- No toolboxes are needed to build, read, validate or write URDF files.
 - Robotics System Toolbox, only for `urdf.util.toRigidBodyTree` / `importrobot`
 - Simscape Multibody, only for `smimport`
 
 ###  Installation
 
-```bash
-git clone https://github.com/artineering/robotBuilder_matlab.git
-```
+Pick one:
+
+- **Add-On Explorer**: in MATLAB, open **Add-Ons > Get Add-Ons**, search for MATLAB URDF Builder and click **Add**. MATLAB puts it on the path for you.
+- **Download**: get the zip from [File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/) or from the [latest GitHub release](https://github.com/artineering/robotBuilder_matlab/releases/latest), and unzip it.
+- **Clone**:
+  ```bash
+  git clone https://github.com/artineering/robotBuilder_matlab.git
+  ```
+
+If you downloaded or cloned it, add the top folder to the MATLAB path. Only that folder is needed, because the code lives in the `+urdf` package inside it:
 
 ```matlab
 addpath('/path/to/robotBuilder_matlab');
+addpath('/path/to/robotBuilder_matlab/examples');   % only to run the example robots
+```
+
+Check that it works:
+
+```matlab
+robot = buildRoverRobot();
+robot.validate();    % prints "Robot 'werobot_rover' is valid ..."
 ```
 
 ###  Usage
@@ -179,11 +201,11 @@ buildtool            % code checks, then tests
 runtests('tests')    % tests only
 ```
 
-GitHub Actions runs `buildtool check test` on every pull request.
+GitHub Actions runs `buildtool check test` on MATLAB R2024b for every pull request and every push to `main`. The two tests that convert to a `rigidBodyTree` are skipped when Robotics System Toolbox is not installed.
 
 ### Notes on the code
 
-The library avoids `arguments` blocks, `string` and `dictionary` so it also runs in GNU Octave, which makes it possible to check changes without a MATLAB license. The old calls `Origin(roll, pitch, yaw, x, y, z)`, `setLimits`, `setEffort`, `setVelocity`, `addVisualComponent` and `urdf.util.writeToURDFFile` still work.
+The library avoids `arguments` blocks, `string` and `dictionary` so that building, validating and writing robots also runs in GNU Octave, which makes it possible to check changes without a MATLAB license. Reading URDF files, comparing them and creating component instances use MATLAB's `xmlread`, which Octave does not have, so those need MATLAB. The old calls `Origin(roll, pitch, yaw, x, y, z)`, `setLimits`, `setEffort`, `setVelocity`, `addVisualComponent` and `urdf.util.writeToURDFFile` still work.
 
 ---
 
@@ -191,21 +213,21 @@ The library avoids `arguments` blocks, `string` and `dictionary` so it also runs
 
 - **💬 [Join the Discussions](https://github.com/artineering/robotBuilder_matlab/discussions)**: Share your insights, provide feedback, or ask questions.
 - **🐛 [Report Issues](https://github.com/artineering/robotBuilder_matlab/issues)**: Submit bugs found or log feature requests for the `robotBuilder_matlab` project.
-- **💡 [Submit Pull Requests](https://github.com/artineering/robotBuilder_matlab/blob/main/CONTRIBUTING.md)**: Review open PRs, and submit your own PRs.
+- **💡 [Submit Pull Requests](https://github.com/artineering/robotBuilder_matlab/pulls)**: Review open PRs, and submit your own PRs.
 
 <details closed>
 <summary>Contributing Guidelines</summary>
 
 1. **Fork the Repository**: Start by forking the project repository to your github account.
-2. **Clone Locally**: Clone the forked repository to your local machine using a git client.
+2. **Clone Locally**: Clone your fork to your local machine using a git client.
    ```sh
-   git clone https://github.com/artineering/robotBuilder_matlab
+   git clone https://github.com/<your-username>/robotBuilder_matlab
    ```
 3. **Create a New Branch**: Always work on a new branch, giving it a descriptive name.
    ```sh
    git checkout -b new-feature-x
    ```
-4. **Make Your Changes**: Develop and test your changes locally.
+4. **Make Your Changes**: Develop and test your changes locally, and run `buildtool` before you push.
 5. **Commit Your Changes**: Commit with a clear message describing your updates.
    ```sh
    git commit -m 'Implemented new feature x.'
@@ -222,7 +244,7 @@ The library avoids `arguments` blocks, `string` and `dictionary` so it also runs
 <summary>Contributor Graph</summary>
 <br>
 <p align="left">
-   <a href="https://github.com{/artineering/robotBuilder_matlab/}graphs/contributors">
+   <a href="https://github.com/artineering/robotBuilder_matlab/graphs/contributors">
       <img src="https://contrib.rocks/image?repo=artineering/robotBuilder_matlab">
    </a>
 </p>
